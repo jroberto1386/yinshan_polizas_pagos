@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pólizas de Pagos — Yinshan</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f2f5;color:#2c3e50;min-height:100vh}
+
+    header{background:linear-gradient(135deg,#1a3a6b,#2563a8);color:#fff;padding:16px 32px;display:flex;align-items:center;gap:16px}
+    header h1{font-size:1.25rem;font-weight:600}
+    header small{font-size:.8rem;opacity:.75}
+    .badge{background:#e2a829;color:#fff;font-size:.7rem;padding:2px 8px;border-radius:12px;font-weight:700;margin-left:auto}
+
+    .tabs{display:flex;gap:0;background:#fff;border-bottom:2px solid #e2e8f0;padding:0 32px}
+    .tab{padding:14px 24px;cursor:pointer;font-weight:600;font-size:.9rem;color:#64748b;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .2s}
+    .tab.active{color:#1a3a6b;border-bottom-color:#1a3a6b}
+    .tab:hover{color:#2563a8}
+
+    .panel{display:none;max-width:900px;margin:28px auto;padding:0 20px}
+    .panel.active{display:block}
+
+    .card{background:#fff;border-radius:12px;padding:28px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+    .card h2{font-size:1rem;color:#1a3a6b;margin-bottom:18px;padding-bottom:10px;border-bottom:2px solid #e8f0fb}
+
+    .drop-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .drop-zone{border:2px dashed #a0b4d0;border-radius:10px;padding:28px 16px;text-align:center;cursor:pointer;transition:all .2s;position:relative;background:#f8fafc}
+    .drop-zone:hover,.drop-zone.over{border-color:#2563a8;background:#eaf2ff}
+    .drop-zone.loaded{border-color:#27ae60;background:#f0fdf4}
+    .drop-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+    .drop-zone .icon{font-size:2.2rem;margin-bottom:8px}
+    .drop-zone .lbl{font-size:.85rem;color:#64748b}
+    .drop-zone .lbl b{display:block;font-size:.95rem;color:#2c3e50;margin-bottom:4px}
+    .drop-zone .fname{font-size:.8rem;color:#27ae60;margin-top:6px;font-weight:600}
+
+    /* Campo folio */
+    .folio-row{display:flex;align-items:center;gap:12px;margin-top:16px}
+    .folio-row label{font-size:.88rem;font-weight:600;color:#475569;white-space:nowrap}
+    .folio-input{border:1.5px solid #a0b4d0;border-radius:8px;padding:9px 14px;font-size:.95rem;width:160px;color:#2c3e50;transition:border-color .2s}
+    .folio-input:focus{outline:none;border-color:#2563a8}
+    .folio-hint{font-size:.78rem;color:#94a3b8}
+
+    .btn-row{display:flex;gap:12px;margin-top:18px}
+    .btn{padding:11px 26px;border:none;border-radius:8px;font-size:.92rem;font-weight:600;cursor:pointer;transition:all .2s}
+    .btn-sec{background:#e8f0fb;color:#2563a8}.btn-sec:hover{background:#d0e4f8}
+    .btn-pri{background:#1a3a6b;color:#fff}.btn-pri:hover{background:#142d55}
+    .btn:disabled{opacity:.45;cursor:not-allowed}
+
+    .spin-wrap{display:none;align-items:center;gap:10px;color:#64748b;font-size:.88rem;margin-top:12px}
+    .spin-wrap.show{display:flex}
+    .spin{width:18px;height:18px;border:3px solid #d1d9e0;border-top-color:#2563a8;border-radius:50%;animation:giro .8s linear infinite}
+    @keyframes giro{to{transform:rotate(360deg)}}
+
+    .msg{padding:12px 16px;border-radius:8px;font-size:.87rem;margin-top:14px;display:none}
+    .msg.err{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+    .msg.info{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
+    .msg.warn{background:#fffbeb;color:#92400e;border:1px solid #fde68a}
+
+    /* Stats preview Sección 1 */
+    #prev-box{display:none}
+    .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .stat{background:#f8fafc;border-radius:8px;padding:14px;text-align:center;border:1px solid #e2e8f0}
+    .stat .num{font-size:1.6rem;font-weight:700;color:#2563a8}
+    .stat .lbl{font-size:.72rem;color:#64748b;margin-top:2px}
+    .stat.ok .num{color:#27ae60}
+    .stat.warn .num{color:#e2a829}
+    .stat.err-s .num{color:#e74c3c}
+    .prog-bar{height:7px;background:#e2e8f0;border-radius:4px;margin-top:14px}
+    .prog-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#27ae60,#2ecc71);transition:width .5s}
+
+    .tipo-table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.85rem}
+    .tipo-table th{background:#f1f5f9;padding:8px 12px;text-align:left;border-bottom:2px solid #e2e8f0;color:#475569;font-weight:600}
+    .tipo-table td{padding:7px 12px;border-bottom:1px solid #f1f5f9}
+    .tipo-table tr:hover td{background:#f8fafc}
+    .badge-tipo{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.72rem;font-weight:700}
+    .t-prov{background:#dbeafe;color:#1e40af}
+    .t-nom{background:#d1fae5;color:#065f46}
+    .t-cie{background:#fef3c7;color:#92400e}
+    .t-com{background:#ede9fe;color:#4c1d95}
+    .t-tra{background:#f3f4f6;color:#374151}
+    .t-otro{background:#fee2e2;color:#991b1b}
+
+    /* Stats preview Sección 2 */
+    #prev2-box{display:none}
+    .stats-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+    .importe-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+    .importe-card{background:#f8fafc;border-radius:8px;padding:12px 14px;border:1px solid #e2e8f0}
+    .importe-card .label{font-size:.72rem;color:#64748b;margin-bottom:4px}
+    .importe-card .valor{font-size:1.1rem;font-weight:700;color:#1a3a6b}
+    .audit-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+    .audit-pill{background:#f1f5f9;border-radius:20px;padding:5px 14px;font-size:.78rem;color:#475569;border:1px solid #e2e8f0}
+    .audit-pill.ok{background:#d1fae5;color:#065f46;border-color:#a7f3d0}
+    .audit-pill.warn{background:#fef3c7;color:#92400e;border-color:#fde68a}
+
+    footer{text-align:center;font-size:.75rem;color:#94a3b8;padding:24px}
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Pólizas de Pagos — Yinshan SA de CV</h1>
+    <small>GBC Business Consulting SC · CONTPAQi Layout Generator</small>
+  </div>
+  <span class="badge">v3.0</span>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab(0)">📊 Sección 1 — Conciliación</div>
+  <div class="tab" onclick="switchTab(1)">📋 Sección 2 — Pólizas CONTPAQi</div>
+</div>
+
+
+<!-- ===== SECCIÓN 1 ===== -->
+<div class="panel active" id="tab0">
+
+  <div class="card">
+    <h2>📂 Archivos de entrada</h2>
+    <div class="drop-grid">
+      <div class="drop-zone" id="z-pdf">
+        <input type="file" id="f-pdf" accept=".pdf" onchange="sel(this,'z-pdf','n-pdf')">
+        <div class="icon">🏦</div>
+        <div class="lbl"><b>Estado de cuenta BBVA</b>Maestra Pyme (.pdf)</div>
+        <div class="fname" id="n-pdf"></div>
+      </div>
+      <div class="drop-zone" id="z-rep">
+        <input type="file" id="f-rep" accept=".xlsx,.xls" onchange="sel(this,'z-rep','n-rep')">
+        <div class="icon">📋</div>
+        <div class="lbl"><b>Reporte Yinshan</b>Base de pagos con UUID (.xlsx)</div>
+        <div class="fname" id="n-rep"></div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-sec" onclick="preview1()">🔍 Vista previa</button>
+      <button class="btn btn-pri" id="btn-gen1" onclick="generar1()" disabled>⬇️ Generar Conciliación</button>
+    </div>
+    <div class="spin-wrap" id="spin1"><div class="spin"></div><span id="spin1-txt">Procesando…</span></div>
+    <div class="msg err" id="msg1-err"></div>
+  </div>
+
+  <!-- Preview Sección 1 -->
+  <div class="card" id="prev-box">
+    <h2>📊 Resumen de conciliación</h2>
+    <div class="stats-grid">
+      <div class="stat ok"><div class="num" id="s-concil">—</div><div class="lbl">Conciliados</div></div>
+      <div class="stat"   ><div class="num" id="s-pct">—</div><div class="lbl">% match</div></div>
+      <div class="stat warn"><div class="num" id="s-sb">—</div><div class="lbl">Sin match banco</div></div>
+      <div class="stat warn"><div class="num" id="s-sr">—</div><div class="lbl">Sin mov. bancario</div></div>
+    </div>
+    <div class="prog-bar"><div class="prog-fill" id="prog" style="width:0%"></div></div>
+
+    <table class="tipo-table" style="margin-top:18px">
+      <thead><tr><th>Tipo de movimiento</th><th style="text-align:right">Cantidad</th></tr></thead>
+      <tbody id="tipo-body"></tbody>
+    </table>
+
+    <div class="msg info" id="msg1-info"></div>
+  </div>
+
+</div>
+
+
+<!-- ===== SECCIÓN 2 ===== -->
+<div class="panel" id="tab1">
+
+  <div class="card">
+    <h2>📂 Archivos de entrada</h2>
+    <div class="drop-grid">
+      <div class="drop-zone" id="z-concil">
+        <input type="file" id="f-concil" accept=".xlsx" onchange="sel(this,'z-concil','n-concil')">
+        <div class="icon">✅</div>
+        <div class="lbl"><b>Excel de conciliación validado</b>Salida de Sección 1 (.xlsx)</div>
+        <div class="fname" id="n-concil"></div>
+      </div>
+      <div class="drop-zone" id="z-cat">
+        <input type="file" id="f-cat" accept=".xls,.xlsx" onchange="sel(this,'z-cat','n-cat')">
+        <div class="icon">📒</div>
+        <div class="lbl"><b>Catálogo de proveedores</b>CONTPAQi export (.xls)</div>
+        <div class="fname" id="n-cat"></div>
+      </div>
+    </div>
+
+    <div class="folio-row">
+      <label>Folio inicial:</label>
+      <input type="number" id="folio-ini" class="folio-input" placeholder="Ej. 33500" min="1">
+      <span class="folio-hint">Número de la primera póliza de egreso en CONTPAQi</span>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-sec" onclick="preview2()">🔍 Vista previa</button>
+      <button class="btn btn-pri" id="btn-gen2" onclick="generar2()" disabled>⬇️ Generar Layout CONTPAQi</button>
+    </div>
+    <div class="spin-wrap" id="spin2"><div class="spin"></div><span id="spin2-txt">Procesando…</span></div>
+    <div class="msg err" id="msg2-err"></div>
+  </div>
+
+  <!-- Preview Sección 2 -->
+  <div class="card" id="prev2-box">
+    <h2>📋 Resumen de pólizas a generar</h2>
+
+    <div class="stats-grid-3">
+      <div class="stat ok"><div class="num" id="p-total">—</div><div class="lbl">Pólizas a generar</div></div>
+      <div class="stat"   ><div class="num" id="p-f-ini">—</div><div class="lbl">Folio inicial</div></div>
+      <div class="stat"   ><div class="num" id="p-f-fin">—</div><div class="lbl">Folio final</div></div>
+    </div>
+
+    <div class="importe-grid">
+      <div class="importe-card"><div class="label">Total CFDI</div><div class="valor" id="p-total-imp">—</div></div>
+      <div class="importe-card"><div class="label">Total IVA</div><div class="valor" id="p-total-iva">—</div></div>
+      <div class="importe-card"><div class="label">Total ISR</div><div class="valor" id="p-total-isr">—</div></div>
+      <div class="importe-card"><div class="label">Salida banco</div><div class="valor" id="p-total-banco">—</div></div>
+    </div>
+
+    <div class="audit-row" id="audit-pills"></div>
+
+    <div class="msg warn" id="msg2-warn"></div>
+    <div class="msg info" id="msg2-info"></div>
+  </div>
+
+</div>
+
+
+<footer>GBC Business Consulting SC · Yinshan SA de CV (YIN080808FT6) · Puerto 5053</footer>
+
+
+<script>
+// ---- Tabs ----
+function switchTab(n){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===n));
+  document.querySelectorAll('.panel').forEach((p,i)=>p.classList.toggle('active',i===n));
+}
+
+// ---- Drag & drop genérico ----
+function sel(input, zId, nId){
+  if(input.files.length){
+    document.getElementById(zId).classList.add('loaded');
+    document.getElementById(nId).textContent = input.files[0].name;
+  }
+}
+document.querySelectorAll('.drop-zone').forEach(z => {
+  z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('over'); });
+  z.addEventListener('dragleave', () => z.classList.remove('over'));
+  z.addEventListener('drop', e => {
+    e.preventDefault(); z.classList.remove('over');
+    const inp = z.querySelector('input');
+    inp.files = e.dataTransfer.files;
+    const nId = {
+      'z-pdf':'n-pdf','z-rep':'n-rep',
+      'z-concil':'n-concil','z-cat':'n-cat'
+    }[z.id] || '';
+    sel(inp, z.id, nId);
+  });
+});
+
+// ---- Helpers ----
+function spin(id, show, txt='Procesando…'){
+  document.getElementById('spin'+id).classList.toggle('show', show);
+  document.getElementById('spin'+id+'-txt').textContent = txt;
+}
+function showErr(id, msg){
+  const e = document.getElementById('msg'+id+'-err');
+  e.textContent = msg; e.style.display = msg ? 'block' : 'none';
+}
+function fmtN(n){ return typeof n === 'number' ? n.toLocaleString('es-MX') : n; }
+function fmtM(n){ return typeof n === 'number'
+  ? '$' + n.toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2}) : n; }
+
+// ================================================================
+// SECCIÓN 1
+// ================================================================
+
+function fd1(){
+  const f = new FormData();
+  f.append('pdf_bbva', document.getElementById('f-pdf').files[0]);
+  f.append('reporte',  document.getElementById('f-rep').files[0]);
+  return f;
+}
+
+async function preview1(){
+  showErr('1','');
+  const pdf = document.getElementById('f-pdf').files[0];
+  const rep = document.getElementById('f-rep').files[0];
+  if(!pdf || !rep){ showErr('1','Selecciona ambos archivos primero.'); return; }
+  spin('1', true, 'Analizando PDF y reporte…');
+  try{
+    const r = await fetch('/preview-conciliacion', {method:'POST', body:fd1()});
+    const d = await r.json();
+    if(d.error){ showErr('1', d.error); return; }
+
+    document.getElementById('s-concil').textContent = fmtN(d.conciliados);
+    document.getElementById('s-pct').textContent    = d.pct_match + '%';
+    document.getElementById('s-sb').textContent     = fmtN(d.solo_banco);
+    document.getElementById('s-sr').textContent     = fmtN(d.solo_reporte);
+    document.getElementById('prog').style.width     = d.pct_match + '%';
+
+    const rb = d.resumen_banco || {};
+    const tipos = [
+      ['PROVEEDOR (ELE / ALD / EDM / SCAR)', 't-prov', rb.proveedores || d.proveedores_banco],
+      ['Nómina',                              't-nom',  rb.nomina       || 0],
+      ['CIE (AMEX, servicios)',               't-cie',  rb.cie          || 0],
+      ['Comisiones banco',                    't-com',  rb.comision_banco || 0],
+      ['Traspasos entre cuentas',             't-tra',  rb.traspaso     || 0],
+      ['Sin clasificar',                      't-otro', rb.otro         || 0],
+    ];
+    document.getElementById('tipo-body').innerHTML = tipos.map(([label,cls,n]) =>
+      `<tr><td><span class="badge-tipo ${cls}">${label}</span></td>
+           <td style="text-align:right;font-weight:600">${fmtN(n)}</td></tr>`
+    ).join('');
+
+    const inf = document.getElementById('msg1-info');
+    inf.style.display = 'block';
+    inf.textContent = `Banco: ${fmtN(d.movimientos_banco)} movimientos · Reporte: ${fmtN(d.registros_reporte)} registros · Sin banco: ${fmtN(d.solo_reporte)}`;
+
+    document.getElementById('prev-box').style.display = 'block';
+    document.getElementById('btn-gen1').disabled = false;
+  } catch(e){ showErr('1', 'Error: ' + e.message); }
+  finally{ spin('1', false); }
+}
+
+async function generar1(){
+  showErr('1','');
+  spin('1', true, 'Generando Excel de conciliación…');
+  document.getElementById('btn-gen1').disabled = true;
+  try{
+    const r = await fetch('/generar-conciliacion', {method:'POST', body:fd1()});
+    if(!r.ok){ const d = await r.json(); showErr('1', d.error||'Error desconocido'); return; }
+    await descargar(r, 'Conciliacion_Yinshan.xlsx');
+  } catch(e){ showErr('1', 'Error al generar: ' + e.message); }
+  finally{ spin('1', false); document.getElementById('btn-gen1').disabled = false; }
+}
+
+
+// ================================================================
+// SECCIÓN 2
+// ================================================================
+
+function fd2(){
+  const f = new FormData();
+  f.append('conciliacion', document.getElementById('f-concil').files[0]);
+  f.append('catalogo',     document.getElementById('f-cat').files[0]);
+  f.append('folio_inicial', document.getElementById('folio-ini').value.trim());
+  return f;
+}
+
+function validarEntradas2(){
+  const concil  = document.getElementById('f-concil').files[0];
+  const cat     = document.getElementById('f-cat').files[0];
+  const folio   = document.getElementById('folio-ini').value.trim();
+  if(!concil)           { showErr('2', 'Selecciona el Excel de conciliación.'); return false; }
+  if(!cat)              { showErr('2', 'Selecciona el catálogo de proveedores.'); return false; }
+  if(!folio || isNaN(parseInt(folio)) || parseInt(folio) < 1){
+    showErr('2', 'Ingresa un folio inicial válido (número entero mayor a 0).');
+    return false;
+  }
+  return true;
+}
+
+async function preview2(){
+  showErr('2','');
+  if(!validarEntradas2()) return;
+  spin('2', true, 'Analizando conciliación y catálogo…');
+  try{
+    const r = await fetch('/preview-polizas', {method:'POST', body:fd2()});
+    const d = await r.json();
+    if(d.error){ showErr('2', d.error); return; }
+
+    document.getElementById('p-total').textContent   = fmtN(d.total_polizas);
+    document.getElementById('p-f-ini').textContent   = fmtN(d.folio_inicial);
+    document.getElementById('p-f-fin').textContent   = fmtN(d.folio_final);
+    document.getElementById('p-total-imp').textContent   = fmtM(d.total_importe);
+    document.getElementById('p-total-iva').textContent   = fmtM(d.total_iva);
+    document.getElementById('p-total-isr').textContent   = fmtM(d.total_isr);
+    document.getElementById('p-total-banco').textContent = fmtM(d.total_banco);
+
+    // Pills de auditoría
+    const pills = [
+      [d.sin_uuid === 0,   `${fmtN(d.con_uuid)} con UUID`, d.sin_uuid === 0 ? 'ok' : 'warn'],
+      [d.sin_uuid > 0,     `${fmtN(d.sin_uuid)} sin UUID (sin fila AD)`, 'warn'],
+      [d.sin_catalogo === 0, `${fmtN(d.rfcs_unicos)} RFCs en catálogo`, 'ok'],
+      [d.sin_catalogo > 0,  `${fmtN(d.sin_catalogo)} RFC(s) con cuenta genérica`, 'warn'],
+    ].filter(p => p[0]);
+
+    document.getElementById('audit-pills').innerHTML = pills
+      .map(([,txt,cls]) => `<span class="audit-pill ${cls}">${txt}</span>`)
+      .join('');
+
+    // Advertencia si hay sin UUID
+    const warn = document.getElementById('msg2-warn');
+    if(d.sin_uuid > 0){
+      warn.style.display = 'block';
+      warn.textContent   = `⚠️ ${d.sin_uuid} póliza(s) se generarán sin fila AD por no tener UUID. La hoja "Sin UUID" del layout las identifica para revisión.`;
+    } else {
+      warn.style.display = 'none';
+    }
+
+    const inf = document.getElementById('msg2-info');
+    inf.style.display = 'block';
+    inf.textContent   = `Todas las pólizas se incluyen en el layout. Hojas de auditoría: "Sin UUID" y "Sin catálogo".`;
+
+    document.getElementById('prev2-box').style.display = 'block';
+    document.getElementById('btn-gen2').disabled = false;
+  } catch(e){ showErr('2', 'Error: ' + e.message); }
+  finally{ spin('2', false); }
+}
+
+async function generar2(){
+  showErr('2','');
+  if(!validarEntradas2()) return;
+  spin('2', true, 'Generando layout CONTPAQi…');
+  document.getElementById('btn-gen2').disabled = true;
+  try{
+    const r = await fetch('/generar-polizas', {method:'POST', body:fd2()});
+    if(!r.ok){ const d = await r.json(); showErr('2', d.error||'Error desconocido'); return; }
+    await descargar(r, 'Layout_CONTPAQi_Yinshan.xlsx');
+  } catch(e){ showErr('2', 'Error al generar: ' + e.message); }
+  finally{ spin('2', false); document.getElementById('btn-gen2').disabled = false; }
+}
+
+
+// ---- Descarga genérica ----
+async function descargar(response, nombreDefault){
+  const blob = await response.blob();
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  const cd   = response.headers.get('Content-Disposition') || '';
+  const m    = cd.match(/filename="?([^"]+)"?/);
+  a.download = m ? m[1] : nombreDefault;
+  a.href = url;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
